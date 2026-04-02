@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GraphRAG — Intelligent Document Chat</title>
+    <meta name="description" content="Upload PDF documents, build knowledge graphs, and chat with your data using GraphRAG vs Basic RAG comparison.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <circle cx="5" cy="6" r="2"/>
+                            <circle cx="19" cy="6" r="2"/>
+                            <circle cx="5" cy="18" r="2"/>
+                            <circle cx="19" cy="18" r="2"/>
+                            <line x1="7" y1="7" x2="10" y2="10"/>
+                            <line x1="17" y1="7" x2="14" y2="10"/>
+                            <line x1="7" y1="17" x2="10" y2="14"/>
+                            <line x1="17" y1="17" x2="14" y2="14"/>
+                        </svg>
+                    </div>
+                    <div class="logo-text">
+                        <h1>GraphRAG</h1>
+                        <span class="logo-subtitle">Knowledge Graph + RAG</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Zone -->
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-content">
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <p class="upload-text">Glissez un PDF ici</p>
+                    <p class="upload-subtext">ou cliquez pour sélectionner</p>
+                </div>
+                <input type="file" id="fileInput" accept=".pdf" hidden>
+            </div>
+
+            <!-- Upload Progress -->
+            <div class="upload-progress" id="uploadProgress" style="display: none;">
+                <div class="progress-header">
+                    <span class="progress-filename" id="progressFilename"></span>
+                    <span class="progress-percent" id="progressPercent">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <p class="progress-status" id="progressStatus">Upload en cours...</p>
+            </div>
+
+            <!-- Documents List -->
+            <div class="documents-section">
+                <h3 class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                    </svg>
+                    Documents
+                </h3>
+                <div class="documents-list" id="documentsList">
+                    <div class="empty-state">
+                        <p>Aucun document</p>
+                        <p class="empty-hint">Uploadez un PDF pour commencer</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <div class="tech-badge">
+                    <span>Gemini Flash</span>
+                    <span>•</span>
+                    <span>ChromaDB</span>
+                    <span>•</span>
+                    <span>NetworkX</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <button class="btn-icon" id="toggleSidebar" title="Toggle Sidebar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <line x1="3" y1="12" x2="21" y2="12"/>
+                            <line x1="3" y1="6" x2="21" y2="6"/>
+                            <line x1="3" y1="18" x2="21" y2="18"/>
+                        </svg>
+                    </button>
+                    <div class="active-doc" id="activeDoc">
+                        <span class="active-doc-label">Aucun document sélectionné</span>
+                    </div>
+                </div>
+                <div class="top-bar-right">
+                    <!-- RAG Mode Toggle -->
+                    <div class="mode-toggle" id="modeToggle">
+                        <button class="mode-btn" data-mode="basic" title="Vector search uniquement">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                            Basic RAG
+                        </button>
+                        <button class="mode-btn active" data-mode="graph" title="Knowledge Graph + Vector search">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                <circle cx="12" cy="12" r="3"/>
+                                <circle cx="5" cy="6" r="2"/>
+                                <circle cx="19" cy="6" r="2"/>
+                                <line x1="7" y1="7" x2="10" y2="10"/>
+                                <line x1="17" y1="7" x2="14" y2="10"/>
+                            </svg>
+                            GraphRAG
+                        </button>
+                        <button class="mode-btn" data-mode="compare" title="Comparer les deux modes côte à côte">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                <rect x="2" y="3" width="8" height="18" rx="1"/>
+                                <rect x="14" y="3" width="8" height="18" rx="1"/>
+                            </svg>
+                            Compare
+                        </button>
+                    </div>
+                    <!-- Graph Toggle -->
+                    <button class="btn-icon btn-graph" id="toggleGraph" title="Voir le Knowledge Graph">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <circle cx="12" cy="12" r="3"/>
+                            <circle cx="5" cy="6" r="2"/>
+                            <circle cx="19" cy="6" r="2"/>
+                            <circle cx="5" cy="18" r="2"/>
+                            <circle cx="19" cy="18" r="2"/>
+                            <line x1="7" y1="7" x2="10" y2="10"/>
+                            <line x1="17" y1="7" x2="14" y2="10"/>
+                            <line x1="7" y1="17" x2="10" y2="14"/>
+                            <line x1="17" y1="17" x2="14" y2="14"/>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Chat Area -->
+            <div class="chat-wrapper">
+                <div class="chat-area" id="chatArea">
+                    <!-- Welcome Message -->
+                    <div class="welcome-screen" id="welcomeScreen">
+                        <div class="welcome-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="64" height="64">
+                                <circle cx="12" cy="12" r="3"/>
+                                <circle cx="5" cy="6" r="2"/>
+                                <circle cx="19" cy="6" r="2"/>
+                                <circle cx="5" cy="18" r="2"/>
+                                <circle cx="19" cy="18" r="2"/>
+                                <line x1="7" y1="7" x2="10" y2="10"/>
+                                <line x1="17" y1="7" x2="14" y2="10"/>
+                                <line x1="7" y1="17" x2="10" y2="14"/>
+                                <line x1="17" y1="17" x2="14" y2="14"/>
+                            </svg>
+                        </div>
+                        <h2>Bienvenue sur GraphRAG</h2>
+                        <p>Uploadez un document PDF, puis posez vos questions.<br>
+                        Comparez les réponses entre <strong>Basic RAG</strong> et <strong>GraphRAG</strong>.</p>
+                        <div class="welcome-features">
+                            <div class="feature-card">
+                                <div class="feature-icon" style="color: #60a5fa;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                                        <circle cx="11" cy="11" r="8"/>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                    </svg>
+                                </div>
+                                <h4>Basic RAG</h4>
+                                <p>Recherche vectorielle par similarité sémantique</p>
+                            </div>
+                            <div class="feature-card">
+                                <div class="feature-icon" style="color: #a78bfa;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                                        <circle cx="12" cy="12" r="3"/>
+                                        <circle cx="5" cy="6" r="2"/>
+                                        <circle cx="19" cy="6" r="2"/>
+                                        <line x1="7" y1="7" x2="10" y2="10"/>
+                                        <line x1="17" y1="7" x2="14" y2="10"/>
+                                    </svg>
+                                </div>
+                                <h4>GraphRAG</h4>
+                                <p>Graphe de connaissances + traversée relationnelle</p>
+                            </div>
+                            <div class="feature-card">
+                                <div class="feature-icon" style="color: #4ecdc4;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                                        <rect x="2" y="3" width="8" height="18" rx="1"/>
+                                        <rect x="14" y="3" width="8" height="18" rx="1"/>
+                                    </svg>
+                                </div>
+                                <h4>Compare</h4>
+                                <p>Côte à côte pour voir la différence</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Messages Container -->
+                    <div class="messages" id="messagesContainer"></div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="input-area" id="inputArea">
+                    <div class="input-wrapper">
+                        <textarea
+                            id="questionInput"
+                            placeholder="Posez une question sur votre document..."
+                            rows="1"
+                            disabled
+                        ></textarea>
+                        <button class="send-btn" id="sendBtn" disabled title="Envoyer">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <line x1="22" y1="2" x2="11" y2="13"/>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="input-hint">
+                        <span id="currentModeHint">Mode: GraphRAG</span>
+                        <span>•</span>
+                        <span>Entrée pour envoyer</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Graph Modal (centered popup) -->
+        <div class="graph-modal-overlay" id="graphModal">
+            <div class="graph-modal">
+                <div class="graph-modal-header">
+                    <h3>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <circle cx="12" cy="12" r="3"/>
+                            <circle cx="5" cy="6" r="2"/>
+                            <circle cx="19" cy="6" r="2"/>
+                            <circle cx="5" cy="18" r="2"/>
+                            <circle cx="19" cy="18" r="2"/>
+                            <line x1="7" y1="7" x2="10" y2="10"/>
+                            <line x1="17" y1="7" x2="14" y2="10"/>
+                            <line x1="7" y1="17" x2="10" y2="14"/>
+                            <line x1="17" y1="17" x2="14" y2="14"/>
+                        </svg>
+                        Knowledge Graph
+                    </h3>
+                    <div class="graph-modal-header-right">
+                        <div class="graph-stats" id="graphStats">
+                            <div class="stat-item">
+                                <span class="stat-value" id="statNodes">0</span>
+                                <span class="stat-label">Entités</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="statEdges">0</span>
+                                <span class="stat-label">Relations</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="statDensity">0</span>
+                                <span class="stat-label">Densité</span>
+                            </div>
+                        </div>
+                        <button class="btn-icon btn-close-modal" id="closeGraph" title="Fermer (Échap)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <line x1="18" y1="6" x2="6" y2="18"/>
+                                <line x1="6" y1="6" x2="18" y2="18"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="graph-modal-body">
+                    <div class="graph-iframe-container">
+                        <iframe id="graphIframe" src="about:blank" frameborder="0"></iframe>
+                    </div>
+                </div>
+                <div class="graph-modal-footer">
+                    <div class="entity-legend">
+                        <div class="legend-items">
+                            <span class="legend-item"><span class="legend-dot" style="background:#FF6B6B"></span>Personne</span>
+                            <span class="legend-item"><span class="legend-dot" style="background:#4ECDC4"></span>Organisation</span>
+                            <span class="legend-item"><span class="legend-dot" style="background:#A78BFA"></span>Concept</span>
+                            <span class="legend-item"><span class="legend-dot" style="background:#60A5FA"></span>Technologie</span>
+                            <span class="legend-item"><span class="legend-dot" style="background:#FBBF24"></span>Lieu</span>
+                            <span class="legend-item"><span class="legend-dot" style="background:#F97316"></span>Événement</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

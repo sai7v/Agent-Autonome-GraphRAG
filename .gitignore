@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+chroma_db/
+data/uploads/
+data/graphs/
+*.egg-info/
+dist/
+build/
+.vscode/
+.idea/
+data/registry.json
